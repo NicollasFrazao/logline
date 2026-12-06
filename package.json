@@ -1,0 +1,37 @@
+{
+  "name": "@nicollasfrazao/logline",
+  "version": "0.0.0",
+  "description": "Structured logging for Node.js services: JSON records with levels and context, request context, redaction and pluggable transports.",
+  "license": "MIT",
+  "author": "Nícollas Frazão",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NicollasFrazao/logline.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
