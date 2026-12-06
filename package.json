@@ -23,15 +23,36 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
+    "build": "node node_modules/typescript7/bin/tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:unit": "vitest run --project unit",
+    "test:tooling": "vitest run --project tooling",
+    "test:coverage": "vitest run --coverage",
+    "check:architecture": "depcruise src test --config .dependency-cruiser.cjs",
+    "check:unused": "knip",
+    "gate": "npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run test:coverage && npm run build",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^5.1.2",
-    "typescript": "^7.0.2",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsdoc": "^65.7.2",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "knip": "^6.52.0",
+    "lint-staged": "^17.6.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "typescript7": "npm:typescript@^7.0.2",
     "vitest": "^5.1.2"
   }
 }

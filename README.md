@@ -7,6 +7,21 @@ Firehose).
 
 Work in progress; the plan is in the [issues](https://github.com/NicollasFrazao/logline/issues).
 
+## Development
+
+```sh
+npm ci            # also installs the commit hooks (husky)
+npm run gate      # lint, typecheck, check:architecture, check:unused, test:coverage, build
+```
+
+`npm run gate` runs every check in that order and stops at the first failure. Commit messages follow
+[Conventional Commits](https://www.conventionalcommits.org/), checked by commitlint in the
+`commit-msg` hook; the `pre-commit` hook runs ESLint on the staged files.
+
+The code compiles with TypeScript 7 (the `typescript7` alias; `typecheck` and `build` run it). The
+`typescript` package is TypeScript 6, because typescript-eslint, dependency-cruiser and knip need
+its JavaScript API, which TypeScript 7 does not have.
+
 ## License
 
 [MIT](LICENSE)
