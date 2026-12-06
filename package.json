@@ -32,7 +32,9 @@
     "test:coverage": "vitest run --coverage",
     "check:architecture": "depcruise src test --config .dependency-cruiser.cjs",
     "check:unused": "knip",
-    "gate": "npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run test:coverage && npm run build",
+    "check:context": "node scripts/check-context-surfaces.mjs",
+    "export:context": "node scripts/check-context-surfaces.mjs --write",
+    "gate": "npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run check:context && npm run test:coverage && npm run build",
     "prepare": "husky"
   },
   "devDependencies": {
