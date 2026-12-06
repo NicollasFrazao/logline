@@ -43,8 +43,8 @@ request, in this order.
 | --- | --- | --- |
 | 1. Foundation 1/4 — done | [#2](https://github.com/NicollasFrazao/logline/issues/2) | Package, TypeScript, build and tests, with the log levels |
 | 1. Foundation 2/4 — done | [#10](https://github.com/NicollasFrazao/logline/issues/10) | Lint, layer rules, unused-code check, commit hooks and the gate |
-| 1. Foundation 3/4 — this change | [#11](https://github.com/NicollasFrazao/logline/issues/11) | The context base from the `.context` template, ADRs 0001 and 0002 |
-| 1. Foundation 4/4 | [#12](https://github.com/NicollasFrazao/logline/issues/12) | CI, community files and repository automation |
+| 1. Foundation 3/4 — done | [#11](https://github.com/NicollasFrazao/logline/issues/11) | The context base from the `.context` template, ADRs 0001 and 0002 |
+| 1. Foundation 4/4 — this change | [#12](https://github.com/NicollasFrazao/logline/issues/12) | CI, community files and repository automation |
 | 2. Core logger | sub-issue of #1 | Records, error serialization, safe JSON, redaction, `Logger`, console transport |
 | 3. Request context | sub-issue of #1 | `AsyncLocalStorage` request context and the HTTP middleware |
 | 4. Delivery | sub-issue of #1 | File transport, batching transport and the Firehose sink |
@@ -58,8 +58,8 @@ request, in this order.
 The package builds and exports the six log levels (`trace`, `debug`, `info`, `warn`, `error`,
 `fatal`) with their severities, `isLevel` and `isEnabled`, from `src/domain/level.ts`. The gate runs
 lint, typecheck, the layer rules, the unused-code check, the context-surface check, the tests with
-coverage and the build. There is no logger, record, redaction or transport yet, and no CI: the
-workflows arrive with #12.
+coverage and the build; CI runs the same checks, one job each, plus `audit`, `commitlint` and
+CodeQL. There is no logger, record, redaction or transport yet.
 
 ## Principles
 

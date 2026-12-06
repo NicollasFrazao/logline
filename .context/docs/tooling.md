@@ -38,13 +38,57 @@ which need its JavaScript API; `npx tsc` runs it, not the project's compiler.
 
 ## CI
 
-Not yet: `.github/workflows/ci.yml` arrives with
-[#12](https://github.com/NicollasFrazao/logline/issues/12), with one job per check of the gate plus
-`audit` and `commitlint`, each a required check on `master`. Renaming a job will break the required
-check: update the ruleset in the same change. Third-party actions are pinned by commit SHA, with the
-version in a comment.
+Every workflow sets `permissions` explicitly, starting from `contents: read` or nothing. Third-party
+actions are pinned by commit SHA, with the version in a comment; Dependabot keeps both up to date.
+
+### `ci.yml`: on push to `master` and on pull requests
+
+One job per check, each on Node 22 after `npm ci` (with `HUSKY=0`), so each one is a required check
+of the `default-branch` ruleset on its own. Renaming a job breaks its required check: update the
+ruleset in the same change.
+
+| Job | Runs | Catches |
+| --- | --- | --- |
+| `lint` | `npm run lint` | as the script |
+| `typecheck` | `npm run typecheck` | as the script |
+| `architecture` | `npm run check:architecture` | as the script |
+| `unused` | `npm run check:unused` | as the script |
+| `test` | `npm run test:coverage`, and uploads `coverage/` as an artifact | as the script |
+| `build` | `npm run build` | as the script |
+| `audit` | `npm audit --omit=dev --audit-level=high` | a known high or critical vulnerability in a runtime package |
+| `context` | `npm run check:context` | as the script |
+| `commitlint` | `commitlint --from <base> --to <head>`, pull requests only | any commit of the pull request that is not a Conventional Commit |
+
+`commitlint.config.js` ignores Dependabot's own messages (`build(deps-dev): Bump ...`), which break
+the subject-case and body-length rules and cannot be configured further.
+
+### `codeql.yml`: on push to `master`, on pull requests and weekly
+
+CodeQL with the `security-and-quality` queries, one job per language: `CodeQL (javascript-typescript)`
+for the code and `CodeQL (actions)` for the workflows.
+
+### `pipeline.yml`: on issues and pull requests
+
+The board sync and the agent, from the shared workflows in `NicollasFrazao/.github`, pinned by
+commit SHA. Each job is off until its repository variable is `true`: `BOARD_SYNC_ENABLED`,
+`AGENT_ENABLED`.
 
 ## Dependabot
 
-Arrives with #12: weekly, grouped by tool family. Majors that are migrations are held, each with the
-issue that will do it.
+`.github/dependabot.yml`, weekly:
+
+- **npm**, commits prefixed `build` with the scope (`build(deps-dev): ...`, no release), grouped by
+  tool family: `lint`, `test`, `analysis` (dependency-cruiser, knip), `typescript` (both compilers
+  and `@types/*`), `commit-hooks` (commitlint, husky, lint-staged). Held majors: `@types/node`
+  (moves with the supported Node, 22) and `typescript` (TypeScript 6 stays for the tools of TD-2).
+- **github-actions**, commits prefixed `ci`.
+
+## Community files
+
+| File | For |
+| --- | --- |
+| `CONTRIBUTING.md` | branches, Conventional Commits and the version they decide, the gate, closing keywords |
+| `SECURITY.md` | private vulnerability reporting |
+| `.github/pull_request_template.md` | Description, Issue, Verification as results, Risks |
+| `.github/ISSUE_TEMPLATE/` | bug report and feature request forms; blank issues off |
+| `.github/CODEOWNERS` | every path owned by `@NicollasFrazao` |
