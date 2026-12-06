@@ -29,7 +29,10 @@ export default defineConfig({
       {
         test: {
           name: 'tooling',
-          include: ['eslint-rules/**/*.test.mjs'],
+          include: [
+            'eslint-rules/**/*.test.mjs',
+            'scripts/**/*.test.mjs',
+          ],
         },
       },
     ],

@@ -1,0 +1,86 @@
+---
+type: doc
+name: architecture
+description: Layers and their dependency rules, where each kind of code goes, and the composition root
+category: architecture
+generated: 2026-12-06
+status: filled
+scaffoldVersion: "2.0.0"
+---
+
+# Architecture
+
+logline is a library, so there is no framework to keep at the edges; what the layers keep apart is
+the logic of a log record (levels, the record, serialization, redaction) and everything that touches
+Node.js or the outside world (streams, files, `AsyncLocalStorage`, HTTP, AWS). The logic sits in
+`src/domain` as plain TypeScript with no import from outside it; I/O sits in adapters. The reasoning
+is in [ADR 0001](adr/0001-layered-architecture.md); the dependency policy is in
+[ADR 0002](adr/0002-no-runtime-dependency-in-the-core.md).
+
+## Layers
+
+```
+src/
+  domain/          levels, the record, error serialization,        nothing outside domain
+                   safe JSON, redaction
+  application/     the Logger, the Transport and BatchSink ports,   domain
+                   the batching transport
+  infrastructure/  console, file and Firehose adapters,             domain, application, Node, SDKs
+                   the AsyncLocalStorage request context
+  http/            request-logging middleware (Node http, Express)  domain, application, Node
+  index.ts         entry point @nicollasfrazao/logline             everything but ./firehose
+  firehose.ts      entry point @nicollasfrazao/logline/firehose    the Firehose adapter (planned)
+```
+
+### Layer rules
+
+Each rule is checked by dependency-cruiser (`.dependency-cruiser.cjs`, `npm run check:architecture`).
+
+| Rule | Why |
+| --- | --- |
+| `src/domain` imports nothing outside `src/domain`: no npm package, no Node built-in | The record logic runs and is tested anywhere, and never pulls I/O onto the hot path by accident |
+| `src/application` imports only `src/domain` | The `Logger` depends on ports it declares; adapters plug in from outside |
+| `src/infrastructure` and `src/http` never import each other | Adapters meet only through the domain and the application |
+| No layer imports `src/index.ts` | The entry point is the public surface: it imports the layers, never the reverse |
+| `src/` never imports `test/` | Test support is not shipped |
+| `src/` never imports a devDependency | The published package must not need one at run time |
+| No cycles | A cycle makes load order matter and the layers meaningless |
+| No orphans (the entry points and `.d.ts` files excepted) | A module nothing imports is dead code |
+| Every import resolves | A broken path fails the check, not the user |
+
+### Where things go
+
+| Kind of code | Folder |
+| --- | --- |
+| A level, the shape of a record, a pure rule over a record (serialization, redaction) | `src/domain/` |
+| The `Logger`, a port (`Transport`, `BatchSink`), logic over ports (batching) | `src/application/` |
+| Code that writes somewhere, reads the clock or the environment, or calls an SDK | `src/infrastructure/` |
+| Middleware for an HTTP server or framework | `src/http/` |
+| What the package exports | `src/index.ts`, or `src/firehose.ts` for what needs the AWS SDK |
+| Unit tests | `test/`, at the path that mirrors the code |
+| Local ESLint rules | `eslint-rules/` |
+| Developer scripts | `scripts/` |
+
+### Design rules inside the layers
+
+- Constructor injection only; no service location outside the entry points.
+- Composition over inheritance. Value objects and records are immutable (`readonly`, frozen where
+  shared).
+- Variation points are interfaces (ports) with one implementation each until a second one is needed.
+- Errors are dedicated classes extending one base, named for what went wrong.
+- Nothing in `domain` or `application` reads the clock, the environment or a global: they come in
+  through a port or a parameter.
+
+## What exists today
+
+- `src/domain/level.ts` — the six levels, their severities, `isLevel` and `isEnabled`.
+- `src/index.ts` — re-exports the levels.
+
+`src/application`, `src/infrastructure`, `src/http` and `src/firehose.ts` do not exist yet; the
+rules above already apply to them.
+
+## Runtime
+
+Nothing runs on its own: logline is a library loaded into the service that uses it. Today it has no
+process, worker or timer. The worker-thread transport (planned) will move serialization and I/O to a
+worker thread owned by the logger; the batching transport will flush on size and on a timer.

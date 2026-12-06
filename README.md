@@ -11,12 +11,17 @@ Work in progress; the plan is in the [issues](https://github.com/NicollasFrazao/
 
 ```sh
 npm ci            # also installs the commit hooks (husky)
-npm run gate      # lint, typecheck, check:architecture, check:unused, test:coverage, build
+npm run gate      # lint, typecheck, check:architecture, check:unused, check:context, test:coverage, build
 ```
 
 `npm run gate` runs every check in that order and stops at the first failure. Commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/), checked by commitlint in the
 `commit-msg` hook; the `pre-commit` hook runs ESLint on the staged files.
+
+The guides, decision records and agent playbooks are in [`.context/`](.context/docs/README.md).
+`AGENTS.md`, `.claude/CLAUDE.md` and `.github/copilot-instructions.md` are copies of its index: edit
+`.context/docs/README.md` and run `npm run export:context`; `npm run check:context` fails while a copy
+differs.
 
 The code compiles with TypeScript 7 (the `typescript7` alias; `typecheck` and `build` run it). The
 `typescript` package is TypeScript 6, because typescript-eslint, dependency-cruiser and knip need
