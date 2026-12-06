@@ -15,15 +15,24 @@ export type LogLevel = keyof typeof LEVEL_SEVERITY;
 
 /** Every log level, ordered from the least to the most severe. */
 export const LOG_LEVELS: readonly LogLevel[] = Object.freeze(
-  (Object.keys(LEVEL_SEVERITY) as LogLevel[]).sort((a, b) => LEVEL_SEVERITY[a] - LEVEL_SEVERITY[b]),
+  (Object.keys(LEVEL_SEVERITY) as LogLevel[]).sort((
+    left,
+    right,
+  ) => LEVEL_SEVERITY[left] - LEVEL_SEVERITY[right]),
 );
 
 /** Narrows an unknown value to a log level. */
 export function isLevel(value: unknown): value is LogLevel {
-  return typeof value === 'string' && Object.hasOwn(LEVEL_SEVERITY, value);
+  return typeof value === 'string' && Object.hasOwn(
+    LEVEL_SEVERITY,
+    value,
+  );
 }
 
 /** Tells whether a record of `level` passes `threshold`: its severity is at least the threshold's. */
-export function isEnabled(level: LogLevel, threshold: LogLevel): boolean {
+export function isEnabled(
+  level: LogLevel,
+  threshold: LogLevel,
+): boolean {
   return LEVEL_SEVERITY[level] >= LEVEL_SEVERITY[threshold];
 }

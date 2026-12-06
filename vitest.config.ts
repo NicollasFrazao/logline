@@ -1,18 +1,37 @@
 import { defineConfig } from 'vitest/config';
 
+const COVERAGE_THRESHOLD = 80;
+
 export default defineConfig({
   test: {
-    include: ['test/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      reporter: ['text', 'html', 'lcov'],
+      reporter: [
+        'text',
+        'html',
+        'lcov',
+      ],
       thresholds: {
-        statements: 80,
-        branches: 80,
-        functions: 80,
-        lines: 80,
+        statements: COVERAGE_THRESHOLD,
+        branches: COVERAGE_THRESHOLD,
+        functions: COVERAGE_THRESHOLD,
+        lines: COVERAGE_THRESHOLD,
       },
     },
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['test/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'tooling',
+          include: ['eslint-rules/**/*.test.mjs'],
+        },
+      },
+    ],
   },
 });
