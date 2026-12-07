@@ -34,10 +34,10 @@ It runs these checks one after the other and stops at the first failure:
 | test | `npm run test:coverage` | failing tests (`unit` and `tooling` projects), coverage under 80% on any of the four metrics |
 | build | `npm run build` | a package that does not compile to `dist/` |
 
-CI arrives with [#12](https://github.com/NicollasFrazao/logline/issues/12): one job per check above,
-plus `audit` (`npm audit --omit=dev --audit-level=high`) and `commitlint` (pull requests only), each a
-required check on `master`. Until then the gate is the only check; a green gate is the bar for every
-pull request.
+CI (`.github/workflows/ci.yml`) runs one job per check above, plus `audit`
+(`npm audit --omit=dev --audit-level=high`) and `commitlint` (pull requests only, every commit of the
+pull request); CodeQL runs on its own. Each job is a required check of the `default-branch` ruleset
+on `master`. If the gate passes locally, CI passes.
 
 - Run heavy commands **one at a time**: static analysis and the coverage run each take hundreds of
   MB, and running them in parallel on a small machine is how it runs out of memory.

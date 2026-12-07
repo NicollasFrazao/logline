@@ -1,0 +1,30 @@
+name: Feature request
+description: Propose a new transport, a new option or a change to what a record carries.
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What a service cannot log, route or keep out of its logs today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The API you want, and what happens to a record when redaction runs, when a transport fails and when a buffer is full.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: I checked the open issues, the phases in .context/docs/project-overview.md and the technical debt in .context/docs/tech-debt.md
+          required: true

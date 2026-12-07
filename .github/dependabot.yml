@@ -1,0 +1,53 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Every package is a devDependency: a bump is `build(deps-dev)`, which releases nothing.
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # The supported runtime is Node 22 (`engines`, CI); its types move with it, not ahead of it.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # typescript-eslint, dependency-cruiser and knip need TypeScript 6's JavaScript API (TD-2);
+      # TypeScript 7 is installed separately, as the `typescript7` alias.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+    groups:
+      lint:
+        patterns:
+          - 'eslint'
+          - 'eslint-plugin-*'
+          - '@eslint/*'
+          - '@stylistic/*'
+          - 'typescript-eslint'
+          - 'globals'
+      test:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+      analysis:
+        patterns:
+          - 'dependency-cruiser'
+          - 'knip'
+      typescript:
+        patterns:
+          - 'typescript'
+          - 'typescript7'
+          - '@types/*'
+      commit-hooks:
+        patterns:
+          - '@commitlint/*'
+          - 'husky'
+          - 'lint-staged'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope

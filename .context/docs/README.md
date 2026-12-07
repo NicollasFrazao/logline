@@ -27,7 +27,7 @@ Two more readings, each with the moment it applies:
 > **This file is the source of the agent surfaces.** `AGENTS.md`, `.claude/CLAUDE.md` and
 > `.github/copilot-instructions.md` are byte-for-byte copies of `.context/docs/README.md`, written by
 > `npm run export:context` and verified by `npm run check:context` (in the gate, and the `context` CI
-> job from #12).
+> job).
 > Edit this file, never a copy. The rules themselves are not copied into the surfaces: they live in
 > `development-conventions.md`, one hop away, so there is a single place to change them.
 
@@ -70,4 +70,6 @@ Playbooks tailored to this repository, for agents that support them:
 - `scripts/` — developer tooling (`npm run export:context` / `check:context`) and its tests
 - `.husky/` — the `pre-commit` and `commit-msg` hooks
 - `.context/` — this knowledge base; decision records in `.context/docs/adr/`
-- `.github/` — the Copilot surface today; CI and community files arrive with #12
+- `.github/` — the Copilot surface, Dependabot, CODEOWNERS, the pull request template and the issue
+  forms; the workflows (`ci.yml`, `codeql.yml`, `pipeline.yml`) in `.github/workflows/`
+- `CONTRIBUTING.md`, `SECURITY.md` — how to contribute, and how to report a vulnerability

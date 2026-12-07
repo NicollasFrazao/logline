@@ -38,12 +38,12 @@ and personal data reaching a log, a crafted value breaking the output, and a bur
 | Unsafe patterns (injection, weak crypto, ReDoS) | `eslint-plugin-sonarjs` rules, in `npm run lint` |
 | A devDependency imported at run time | dependency-cruiser, `npm run check:architecture` |
 | Redaction, serialization and buffer limits | the unit tests of phases 2 and 4 ([testing-strategy.md](testing-strategy.md)) |
-| Known high or critical vulnerabilities in runtime packages | `audit` CI job (`npm audit --omit=dev`), arriving with #12 |
-| Static analysis of the code and the workflows | CodeQL, arriving with #12 |
-| Dependency updates | Dependabot, weekly, arriving with #12 |
+| Known high or critical vulnerabilities in runtime packages | `audit` CI job (`npm audit --omit=dev --audit-level=high`) |
+| Static analysis of the code and the workflows | CodeQL (`.github/workflows/codeql.yml`), `javascript-typescript` and `actions`, on every pull request, on `master` and weekly |
+| A third-party action replaced under its tag | every action pinned by commit SHA, with the version in a comment |
+| Dependency updates | Dependabot (`.github/dependabot.yml`), weekly, npm and github-actions |
 
 ## Reporting a vulnerability
 
 Privately, through GitHub's private vulnerability reporting on the repository, never in a public
-issue. `SECURITY.md` with the details arrives with
-[#12](https://github.com/NicollasFrazao/logline/issues/12).
+issue. [`SECURITY.md`](../../SECURITY.md) has what to include and the scope.

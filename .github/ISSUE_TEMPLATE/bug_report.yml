@@ -1,0 +1,49 @@
+name: Bug report
+description: logline writes, drops or redacts a record differently from what the documentation says.
+title: 'fix: '
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The call you made, the record that came out (or did not), and the transport that wrote it.
+      placeholder: |
+        Logged a field `password` that the redaction configuration covers
+        -> the console transport wrote "password":"x"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The record you expected, and the part of the README or the guides this contradicts.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Ideally a failing test; otherwise the logger's configuration, the call and the transport.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: e.g. 0.1.0 or 1a2b3c4
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Node.js version and platform
+      placeholder: e.g. Node 22.11, Linux, AWS Lambda
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The records as written, with secrets and personal data removed.
+      render: json

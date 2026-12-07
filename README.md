@@ -9,6 +9,11 @@ Work in progress; the plan is in the [issues](https://github.com/NicollasFrazao/
 
 ## Development
 
+Branches, commits, the version each commit type decides and how to open a pull request are in
+[CONTRIBUTING.md](CONTRIBUTING.md). Before every push, run the gate; CI runs the same checks, one job
+each, plus `audit` and `commitlint`. Vulnerabilities are reported privately, as
+[SECURITY.md](SECURITY.md) explains.
+
 ```sh
 npm ci            # also installs the commit hooks (husky)
 npm run gate      # lint, typecheck, check:architecture, check:unused, check:context, test:coverage, build
