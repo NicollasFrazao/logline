@@ -37,7 +37,7 @@ Two more readings, each with the moment it applies:
 | --- | --- |
 | [Project overview](/.context/docs/project-overview.md) | What logline does, for whom, and in which phases it is built |
 | [Architecture](/.context/docs/architecture.md) | Layers and their dependency rules, where each kind of code goes |
-| [Development conventions](/.context/docs/development-conventions.md) | **Normative.** Quality gate, layer rules, doc comments, readability, commits, branches, PRs, language |
+| [Development conventions](/.context/docs/development-conventions.md) | **Normative.** Quality gate, layer rules, doc comments, public API docs, readability, commits, branches, PRs, language |
 | [Development workflow](/.context/docs/development-workflow.md) | Setup, day-to-day commands, recipes |
 | [Testing strategy](/.context/docs/testing-strategy.md) | Test types, the coverage gate, what each change must test |
 | [Glossary](/.context/docs/glossary.md) | Domain vocabulary and allowed abbreviations |

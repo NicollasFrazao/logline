@@ -14,13 +14,14 @@ scaffoldVersion: "2.0.0"
 
 | Script | Runs | Catches |
 | --- | --- | --- |
-| `npm run gate` | every check below, in this order, stopping at the first failure: `lint`, `typecheck`, `check:architecture`, `check:unused`, `check:context`, `test:coverage`, `build` | everything CI will catch |
-| `npm run lint` | `eslint . --max-warnings 0` with `eslint.config.js` | type-aware lint (`strictTypeChecked`, `stylisticTypeChecked`), Sonar rules, readability limits, TSDoc on exports, the local layout rules in `eslint-rules/` |
+| `npm run gate` | every check below, in this order, stopping at the first failure: `lint`, `typecheck`, `check:architecture`, `check:unused`, `check:context`, `check:docs`, `test:coverage`, `build` | everything CI will catch |
+| `npm run lint` | `eslint . --max-warnings 0` with `eslint.config.js` | type-aware lint (`strictTypeChecked`, `stylisticTypeChecked`), Sonar rules, readability limits, TSDoc on exports (summaries as complete sentences that do not repeat the name), `TODO(#N)` comments, the local rules in `eslint-rules/` |
 | `npm run typecheck` | `tsc --noEmit` from TypeScript 7 (`node_modules/typescript7`) | type errors, strict mode |
 | `npm run check:architecture` | `depcruise src test` with `.dependency-cruiser.cjs` | imports that break the layer rules, cycles, orphans, devDependencies in `src/`, unresolvable imports |
 | `npm run check:unused` | `knip` with `knip.jsonc` | unused files, exports, types and dependencies |
 | `npm run check:context` | `scripts/check-context-surfaces.mjs` | an agent surface (`AGENTS.md`, `.claude/CLAUDE.md`, `.github/copilot-instructions.md`) that is not a copy of `.context/docs/README.md` |
 | `npm run export:context` | `scripts/check-context-surfaces.mjs --write` | nothing: it rewrites the surfaces from the index |
+| `npm run check:docs` | TypeDoc with `typedoc.json` (`treatWarningsAsErrors`, `excludeInternal`, the `invalidLink`, `notExported` and `notDocumented` validations), JSON output only in `.typedoc/`, then `scripts/check-doc-examples.mjs` on that JSON | an export of `src/index.ts` without a doc comment or an `@example`, a broken `{@link}`, any TypeDoc warning |
 | `npm test` | `vitest run`, both projects | failing tests |
 | `npm run test:unit` / `npm run test:tooling` | one Vitest project | failing tests of `test/`, or of `eslint-rules/` and `scripts/` |
 | `npm run test:coverage` | `vitest run --coverage` (v8) | failing tests, coverage of `src/` under 80% on any metric |
@@ -57,6 +58,7 @@ ruleset in the same change.
 | `build` | `npm run build` | as the script |
 | `audit` | `npm audit --omit=dev --audit-level=high` | a known high or critical vulnerability in a runtime package |
 | `context` | `npm run check:context` | as the script |
+| `docs` | `npm run check:docs` | as the script |
 | `commitlint` | `commitlint --from <base> --to <head>`, pull requests only | any commit of the pull request that is not a Conventional Commit |
 
 `commitlint.config.js` ignores Dependabot's own messages (`build(deps-dev): bump ...` for npm,

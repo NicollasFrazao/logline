@@ -29,8 +29,11 @@ scaffoldVersion: "2.0.0"
    dependency-cruiser catches imports; read for globals too.
 2. **Mutable records and bindings.** A child logger that changes its parent's bindings, or a
    transport that mutates a record another transport also receives.
-3. **Doc comments that repeat the signature.** The summary says what the code does for the caller;
-   parameter and return tags only add what the type does not say.
+3. **Doc comments that repeat the signature.** The summary says what the code does for the caller,
+   starting with a verb in the third person, and does not restate the name; parameter and return
+   tags only add what the type does not say. The lint catches a summary made only of the name's
+   words, not one that paraphrases it. In a published package, an export without `@example` or a
+   `@deprecated` without its replacement.
 4. **A record that skips redaction.** A new path from the logger to a transport (an error handler, a
    fallback, a flush) that does not pass through redaction. Ask for a test that logs a redacted path
    through that route and finds it absent from the output.

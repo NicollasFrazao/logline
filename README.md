@@ -16,7 +16,7 @@ each, plus `audit` and `commitlint`. Vulnerabilities are reported privately, as
 
 ```sh
 npm ci            # also installs the commit hooks (husky)
-npm run gate      # lint, typecheck, check:architecture, check:unused, check:context, test:coverage, build
+npm run gate      # lint, typecheck, check:architecture, check:unused, check:context, check:docs, test:coverage, build
 ```
 
 `npm run gate` runs every check in that order and stops at the first failure. Commit messages follow

@@ -31,6 +31,7 @@ It runs these checks one after the other and stops at the first failure:
 | architecture | `npm run check:architecture` | a dependency that breaks the layer rules (dependency-cruiser) |
 | unused | `npm run check:unused` | unused files, exports, types and dependencies (knip) |
 | context | `npm run check:context` | an agent surface that is not a copy of the context index |
+| docs | `npm run check:docs` | an export of the public API without a doc comment or an `@example`, a broken `{@link}`, a TypeDoc warning |
 | test | `npm run test:coverage` | failing tests (`unit` and `tooling` projects), coverage under 80% on any of the four metrics |
 | build | `npm run build` | a package that does not compile to `dist/` |
 
@@ -85,18 +86,74 @@ code adds the test that guards it.
 
 ## Doc comments
 
-Enforced by `eslint-plugin-jsdoc` (TSDoc).
+A doc comment is written for the caller, who reads it in the editor without opening the file. It
+says what the symbol does for them and what can go wrong; the code already says how.
 
-- **Every exported symbol has a doc comment**: classes, functions, interfaces, type aliases and
-  exported constants. One summary sentence saying what it does for the caller; `@remarks` for the why.
-- `@param` and `@returns` only when they add something the type does not say. When a function
-  documents one parameter it documents all of them.
-- `@throws {@link ErrorClass} when ...` for every error a caller must handle.
-- Tag order: `@remarks`, `@typeParam`, `@param`, `@returns`, `@throws`, `@example`, `@see`. Exactly
-  one blank line between kinds, one after the summary.
-- Comments explain **why**, not what. No commented-out code.
-- **`TODO` and `FIXME` name their issue**: `TODO(#12): ...`. Deferred work without an issue is
-  invisible to planning; larger gaps go to [tech-debt.md](tech-debt.md) with their number.
+Enforced by `eslint-plugin-jsdoc` in TypeScript mode and the local rules in `eslint-rules/`.
+
+- **Every exported symbol has a doc comment**: classes, functions, public methods of exported
+  classes, interfaces, type aliases and exported constants (`jsdoc/require-jsdoc`, without its
+  fixer: an empty stub would pass).
+- **The summary is one complete sentence**: a capital first letter and a full stop at the end
+  (`jsdoc/require-description`, `jsdoc/require-description-complete-sentence`). A function's or a
+  method's summary starts with a verb in the third person ("Tells whether a record of `level`
+  passes…", "Checks that an untrusted value…"); a type's or a constant's is a noun phrase ("Numeric
+  severity of each log level…"). It does not repeat the name (`jsdoc/informative-docs`):
+  `/** The log level. */` on `logLevel` fails. The why goes in `@remarks`.
+- `@param` and `@returns` only when they add something the type does not say. When present, they
+  have a description, written as a sentence too (`@param threshold - The lowest level that is
+  written.`), and a function that documents one parameter documents all of them
+  (`jsdoc/check-param-names`).
+- `@throws {@link ErrorClass} when ...` for every error a caller must handle. A function with a
+  `throw` statement and no `@throws` fails the lint (`jsdoc/require-throws`).
+- An implementation of a port method may use `{@inheritDoc Transport.write}` instead of repeating it.
+- Tag order: `@remarks`, `@typeParam`, `@param`, `@returns`, `@throws`, `@example`, `@see`,
+  `@deprecated`. No blank line between tags of the same kind, exactly one between kinds, one after
+  the summary (`jsdoc/sort-tags`, `local/jsdoc-tag-spacing`).
+- Private and protected code needs no doc comment. When it carries a comment, the comment says why.
+- Comments explain **why**, not what. No commented-out code
+  (`sonarjs/no-commented-code`).
+- **`TODO` and `FIXME` name their issue**: `TODO(#12): ...`
+  (`local/todo-with-issue`; `sonarjs/todo-tag` and `sonarjs/fixme-tag` are off, since they reject
+  the comment even with its issue).
+  Deferred work without an issue is invisible to planning; larger gaps go to
+  [tech-debt.md](tech-debt.md) with their number.
+
+## Public API of a published package
+
+Whoever installs `@nicollasfrazao/logline` reads these comments in the editor and in the generated
+reference, and cannot read the source. The public API is what the `.` entry of `exports` serves:
+`src/index.ts`. On top of the doc comment rules:
+
+- **Every symbol exported from the package entry point has an `@example`** with code a consumer can
+  paste, imports from `@nicollasfrazao/logline` included:
+
+  ````ts
+  /**
+   * Tells whether a record of `level` passes `threshold`, that is, whether its severity is at
+   * least the threshold's.
+   *
+   * @example
+   * ```ts
+   * import { isEnabled } from '@nicollasfrazao/logline';
+   *
+   * isEnabled('warn', 'info'); // true
+   * ```
+   */
+  ````
+
+- **`@deprecated` names the replacement and the version that removes it**: `@deprecated Use
+  {@link createLogger} instead; removed in 2.0.0.` A deprecated symbol keeps working until that major
+  version. Nothing is deprecated today.
+- **`@internal` marks what is exported only for technical reasons** (another module of the package
+  needs it). The generated reference leaves it out, and no consumer may rely on it. Nothing is
+  internal today.
+- **Every `{@link}` resolves.** A rename that breaks one fails the build, not the reader.
+
+Enforced by `npm run check:docs`, a CI job of its own: TypeDoc (`typedoc.json`) with
+`treatWarningsAsErrors`, `excludeInternal` and the `invalidLink`, `notExported` and `notDocumented`
+validations, written as JSON only, followed by `scripts/check-doc-examples.mjs`, which reads that
+JSON and fails on an export (function, class, constant or type) without `@example`.
 
 ## Readability rules
 

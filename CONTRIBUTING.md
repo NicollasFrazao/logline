@@ -65,8 +65,8 @@ level's severity.
 npm run gate
 ```
 
-It runs `lint`, `typecheck`, `check:architecture`, `check:unused`, `check:context`, `test:coverage`
-and `build`, one after the other, and stops at the first failure. They are the CI jobs, with `audit`
+It runs `lint`, `typecheck`, `check:architecture`, `check:unused`, `check:context`, `check:docs`,
+`test:coverage` and `build`, one after the other, and stops at the first failure. They are the CI jobs, with `audit`
 and `commitlint` on top: if the gate passes locally, CI passes. What each check catches is in
 [`.context/docs/tooling.md`](.context/docs/tooling.md).
 
