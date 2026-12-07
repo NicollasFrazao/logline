@@ -59,8 +59,9 @@ ruleset in the same change.
 | `context` | `npm run check:context` | as the script |
 | `commitlint` | `commitlint --from <base> --to <head>`, pull requests only | any commit of the pull request that is not a Conventional Commit |
 
-`commitlint.config.js` ignores Dependabot's own messages (`build(deps-dev): Bump ...`), which break
-the subject-case and body-length rules and cannot be configured further.
+`commitlint.config.js` ignores Dependabot's own messages (`build(deps-dev): bump ...` for npm,
+`ci(deps): bump ...` for the actions): their bodies carry release-note lines longer than
+`body-max-line-length`, and Dependabot cannot be configured to shorten them.
 
 ### `codeql.yml`: on push to `master`, on pull requests and weekly
 
