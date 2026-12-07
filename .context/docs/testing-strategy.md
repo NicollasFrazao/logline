@@ -17,7 +17,7 @@ Vitest runs two projects, declared in `vitest.config.ts`.
 | Type | Folder | What it covers |
 | --- | --- | --- |
 | Unit (`unit` project) | `test/`, mirroring `src/` (`*.test.ts`) | the domain, the logger and the adapters, with in-memory streams and sinks |
-| Tooling (`tooling` project) | `eslint-rules/*.test.mjs`, `scripts/*.test.mjs` | the local ESLint rules and the context-surface script |
+| Tooling (`tooling` project) | `eslint-rules/*.test.mjs`, `scripts/*.test.mjs` | the local ESLint rules, the context-surface script and the doc-examples script |
 | Benchmarks (planned, phase 7) | to be decided in [#7](https://github.com/NicollasFrazao/logline/issues/7) | the overhead of the logger against a baseline; not part of the gate |
 
 ## Conventions
@@ -66,5 +66,7 @@ threshold or excluding files.
 87 tests in 6 files, coverage 100% on the four metrics:
 
 - `test/domain/level.test.ts` — the levels (`unit`);
-- `eslint-rules/*.test.mjs` — the four local rules (`tooling`);
-- `scripts/context-surfaces.test.mjs` — the context-surface check and export (`tooling`).
+- `eslint-rules/*.test.mjs` — the five local rules (`tooling`);
+- `scripts/context-surfaces.test.mjs` — the context-surface check and export (`tooling`);
+- `scripts/check-doc-examples.test.mjs` — the `@example` check of `npm run check:docs`, over
+  TypeDoc's JSON for a fixture export (`tooling`).

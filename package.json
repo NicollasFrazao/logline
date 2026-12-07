@@ -34,7 +34,8 @@
     "check:unused": "knip",
     "check:context": "node scripts/check-context-surfaces.mjs",
     "export:context": "node scripts/check-context-surfaces.mjs --write",
-    "gate": "npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run check:context && npm run test:coverage && npm run build",
+    "check:docs": "typedoc --json .typedoc/api.json && node scripts/check-doc-examples.mjs .typedoc/api.json",
+    "gate": "npm run lint && npm run typecheck && npm run check:architecture && npm run check:unused && npm run check:context && npm run check:docs && npm run test:coverage && npm run build",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -52,6 +53,7 @@
     "husky": "^9.1.7",
     "knip": "^6.52.0",
     "lint-staged": "^17.6.3",
+    "typedoc": "^0.28.20",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "typescript7": "npm:typescript@^7.0.2",

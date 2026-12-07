@@ -10,3 +10,6 @@ coverage/
 .context/cache/
 .context/runtime/
 .context/**/archive/
+
+# TypeDoc JSON written by npm run check:docs.
+.typedoc/
