@@ -198,6 +198,92 @@ describe('Logger per-transport thresholds', () => {
 
     expect(first.records[0]).toBe(second.records[0]);
   });
+
+  it('keeps nested fields, bindings and the error from a transport that mutates them', () => {
+    const attempts: boolean[] = [];
+
+    const tryTo = (mutate: () => void): void => {
+      try {
+        mutate();
+        attempts.push(false);
+      } catch {
+        attempts.push(true);
+      }
+    };
+
+    const mutating: Transport = {
+      level: 'trace',
+      write: (record) => {
+        const fields = record.fields as {
+          user: Record<string, unknown>;
+          request: Record<string, unknown>;
+        };
+
+        const error = record.error as Record<string, unknown> | undefined;
+
+        tryTo(() => {
+          fields.user.role = 'admin';
+        });
+
+        if (error === undefined) {
+          return;
+        }
+
+        tryTo(() => {
+          fields.request.path = '/changed';
+        });
+
+        tryTo(() => {
+          error.message = 'changed';
+        });
+      },
+    };
+
+    const second = new MemoryTransport();
+
+    const { logger } = setUp({
+      transports: [
+        mutating,
+        second,
+      ],
+    });
+
+    const child = logger.child({ user: { role: 'guest' } });
+
+    child.error(
+      new Error('original'),
+      'failed',
+      { request: { path: '/orders' } },
+    );
+
+    child.info('later');
+
+    const [
+      failed,
+      later,
+    ] = second.records;
+
+    expect({
+      attempts,
+      role: failed?.fields.user,
+      request: failed?.fields.request,
+      error: failed?.error?.message,
+      laterRole: later?.fields.user,
+      laterLine: JSON.parse(later?.toLine() ?? '{}') as unknown,
+    }).toEqual({
+      attempts: [
+        true,
+        true,
+        true,
+        true,
+      ],
+      role: { role: 'guest' },
+      request: { path: '/orders' },
+      error: 'original',
+      laterRole: { role: 'guest' },
+      laterLine: expect.objectContaining({ user: { role: 'guest' } }) as unknown,
+    });
+  });
 });
 
 describe('Logger.error and Logger.fatal', () => {

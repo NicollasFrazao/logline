@@ -29,8 +29,11 @@ caller would find its own data changed after logging it.
 - The message is not redacted: it is the caller's text, not data.
 - The redactor is injected (`LoggerOptions.redactor`); `createRedactor()` with the default rules is
   used when none is given.
-- The record handed to the transports is frozen, so one transport cannot change what the next one
-  receives.
+- The record handed to the transports is frozen all the way down: the record, its `fields` and
+  every nested object and array in them, and its `error`. The bindings of a child are frozen the
+  same way when the child is created. So one transport cannot change what the next one receives,
+  nor what a later record of the same child carries. Freezing in place is safe because these are
+  the redactor's fresh copies, never the caller's objects.
 
 ## Alternatives considered
 

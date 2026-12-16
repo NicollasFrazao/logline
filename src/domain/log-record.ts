@@ -22,8 +22,8 @@ export const RESERVED_KEYS: ReadonlySet<string> = new Set([
  * One log entry, redacted and JSON-safe, shared by every transport of a logger.
  *
  * @remarks
- * The record and its `fields` are frozen: a transport must not change what the next transport
- * receives.
+ * The record is frozen all the way down, its `fields`, their nested values and its `error`
+ * included: a transport cannot change what the next transport, or a later record, receives.
  */
 export interface LogRecord {
   /** When the call was made, as an ISO 8601 string in UTC. */
@@ -113,6 +113,10 @@ export function isJsonObject(value: JsonValue | undefined): value is JsonObject 
  * Serializes bindings once, on top of a parent's: a child's binding wins over its parent's with the
  * same key.
  *
+ * @remarks
+ * `added` is frozen all the way down, in place: it must be a fresh tree, such as the redactor
+ * returns, never the caller's own object.
+ *
  * @param parent - The bindings of the parent logger.
  * @param added - The child's own bindings, already plain and redacted.
  *
@@ -124,7 +128,7 @@ export function serializeBindings(
 ): SerializedBindings {
   const fields = Object.freeze(mergeObjects(
     parent.fields,
-    added,
+    deepFreeze(added),
   ));
 
   return Object.freeze({
@@ -138,7 +142,9 @@ export function serializeBindings(
  *
  * @remarks
  * When no call or context field has the key of a binding, the line reuses the bindings' fragment
- * instead of serializing them again; otherwise the merged fields are serialized whole.
+ * instead of serializing them again; otherwise the merged fields are serialized whole. The call's
+ * `fields` and `error` are frozen all the way down, in place: they must be fresh trees, such as the
+ * redactor returns, never the caller's own objects.
  */
 export function createLogRecord(parts: LogRecordParts): LogRecord {
   const {
@@ -152,7 +158,7 @@ export function createLogRecord(parts: LogRecordParts): LogRecord {
 
   const merged = Object.freeze(mergeObjects(
     bindings.fields,
-    fields,
+    deepFreeze(fields),
   ));
 
   let line: string | undefined;
@@ -171,9 +177,28 @@ export function createLogRecord(parts: LogRecordParts): LogRecord {
     level,
     message,
     fields: merged,
-    ...(error === undefined ? {} : { error }),
+    ...(error === undefined ? {} : { error: deepFreeze(error) }),
     toLine,
   });
+}
+
+/**
+ * Freezes a plain tree and every object and array inside it, so that no transport can change a
+ * value another transport, or a later record sharing the bindings, also reads.
+ */
+function deepFreeze<T extends JsonValue>(value: T): T {
+  if (
+    value === null
+    || typeof value !== 'object'
+  ) {
+    return value;
+  }
+
+  for (const nested of Object.values(value)) {
+    deepFreeze(nested);
+  }
+
+  return Object.freeze(value);
 }
 
 function writeLine(
