@@ -10,6 +10,8 @@ export interface ContextSource {
    * @remarks
    * The fields are serialized and redacted like the call's; a call field or a binding with the same
    * key wins over them.
+   *
+   * Must not throw: the logger calls it on the caller's stack and does not contain what it throws.
    */
   readonly fields: () => Readonly<Record<string, unknown>> | undefined;
 }

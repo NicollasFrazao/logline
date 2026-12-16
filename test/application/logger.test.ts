@@ -365,6 +365,32 @@ describe('Logger.error and Logger.fatal', () => {
     ]);
   });
 
+  it('logs a thrown string followed by a message as an error, keeping the message and fields', () => {
+    const {
+      logger,
+      transport,
+    } = setUp();
+
+    logger.error(
+      'boom',
+      'request failed',
+      { id: 1 },
+    );
+
+    expect(parsedLines(transport)).toEqual([
+      {
+        time: TIME,
+        level: 'error',
+        message: 'request failed',
+        id: 1,
+        error: {
+          name: 'NonError',
+          message: 'boom',
+        },
+      },
+    ]);
+  });
+
   it('logs a thrown undefined as an error', () => {
     const {
       logger,

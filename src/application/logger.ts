@@ -64,7 +64,8 @@ export interface Logger {
 
   /**
    * Writes a record at `error`: either a message with fields, or an error followed by an optional
-   * message (the error's own message when absent) and fields.
+   * message (the error's own message when absent) and fields. A string followed by a string is a
+   * thrown string and its message.
    */
   readonly error: ErrorCall;
 
@@ -356,11 +357,15 @@ class CoreLogger implements Logger {
     second: string | LogFields | undefined,
     third: LogFields | undefined,
   ): void {
-    if (typeof first === 'string') {
+    // A string followed by a string can only be a thrown string and its message.
+    if (
+      typeof first === 'string'
+      && typeof second !== 'string'
+    ) {
       this.#write(
         level,
         first,
-        typeof second === 'object' ? second : undefined,
+        second,
         NO_ERROR,
       );
 
