@@ -23,20 +23,51 @@ export const DEFAULT_REDACTED_KEYS: readonly string[] = [
 /**
  * How a redacted value is written: `full` replaces it with `[REDACTED]`; `partial` keeps its last
  * four characters after `[REDACTED]`.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type CensorMode } from '@nicollasfrazao/logline';
+ *
+ * const censor: CensorMode = 'partial';
+ *
+ * createLogger({ redact: { censor } });
+ * ```
  */
-type CensorMode = 'full' | 'partial';
+export type CensorMode = 'full' | 'partial';
 
 /**
  * How a key is compared with the key rules: `contains` matches a key whose normalised form contains
  * a rule's, `exact` only a key whose normalised form is a rule's.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type KeyMatchMode } from '@nicollasfrazao/logline';
+ *
+ * const keyMatch: KeyMatchMode = 'exact';
+ *
+ * createLogger({ redact: { keys: ['ssn'], keyMatch } });
+ * ```
  */
-type KeyMatchMode = 'contains' | 'exact';
+export type KeyMatchMode = 'contains' | 'exact';
 
 /**
- * Rules and settings of {@link createRedactor}.
+ * Rules and settings of the redaction a logger applies to every record.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type RedactionOptions } from '@nicollasfrazao/logline';
+ *
+ * const redact: RedactionOptions = {
+ *   keys: ['ssn'],
+ *   paths: ['user.email', 'headers.*.token'],
+ *   patterns: [/\bACCT-\d{6}\b/],
+ * };
+ *
+ * createLogger({ redact });
+ * ```
  */
 export interface RedactionOptions {
-  /** Keys redacted at any depth, added to {@link DEFAULT_REDACTED_KEYS} unless `defaults` is off. */
+  /** Keys redacted at any depth, added to the default keys unless `defaults` is off. */
   readonly keys?: readonly string[];
 
   /**

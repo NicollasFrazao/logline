@@ -56,15 +56,17 @@ Playbooks tailored to this repository, for agents that support them:
 
 ## Repository map
 
-- `src/domain/` — levels, error serialization, safe JSON and redaction today; the record to come.
+- `src/domain/` — levels, error serialization, safe JSON, redaction and the record.
   Imports nothing outside itself: no npm package, no Node built-in
-- `src/application/` — (planned) the `Logger`, the `Transport` port, batching over a `BatchSink`
-  port; imports only `domain`
-- `src/infrastructure/` — (planned) console, file and Firehose adapters, the `AsyncLocalStorage`
-  request context; imports `domain` and `application`, never `http`
+- `src/application/` — the `Logger` and its `Transport`, `Clock` and `ContextSource` ports; batching
+  over a `BatchSink` port planned; imports only `domain`
+- `src/infrastructure/` — the console transport and the system clock; the file and Firehose
+  adapters and the `AsyncLocalStorage` request context planned; imports `domain` and
+  `application`, never `http`
 - `src/http/` — (planned) request-logging middleware; imports `domain` and `application`, never
   `infrastructure`
-- `src/index.ts` — the package entry point (`@nicollasfrazao/logline`); re-exports the public API
+- `src/index.ts` — the package entry point (`@nicollasfrazao/logline`) and composition root:
+  `createLogger`, which alone reads the environment, and the re-exports of the public API
 - `test/` — Vitest unit tests, mirroring `src/`
 - `eslint-rules/` — the local ESLint rules and their tests (the `tooling` test project)
 - `scripts/` — developer tooling (`npm run export:context` / `check:context`) and its tests

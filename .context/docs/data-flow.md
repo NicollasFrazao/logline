@@ -14,7 +14,8 @@ How a log call becomes output: **record → redaction → transports**. Steps 1 
 level check (`src/domain/level.ts`), the record (`src/domain/log-record.ts`), redaction
 (`src/domain/redaction.ts`), serialization (`src/domain/safe-json.ts`,
 `src/domain/serialize-error.ts`) and the `Logger` that ties them to its transports
-(`src/application/logger.ts`); no transport adapter exists yet. Each step below says whether it is built, and
+(`src/application/logger.ts`), wired by `createLogger` (`src/index.ts`) to the console transport
+(`src/infrastructure/console-transport.ts`). Each step below says whether it is built, and
 the phase of [#1](https://github.com/NicollasFrazao/logline/issues/1) that builds it. The pull request
 that builds a step updates its line here.
 
@@ -49,7 +50,7 @@ that builds a step updates its line here.
    are censored. The censor mode is `full` (`[REDACTED]`) or `partial` (the last four characters
    kept). It never mutates its input and returns untouched branches by reference. Nothing past this
    step sees an unredacted value.
-4. **Serialization** — *built, not yet wired to a logger* (`src/domain/safe-json.ts`,
+4. **Serialization** — *built* (`src/domain/safe-json.ts`,
    `src/domain/serialize-error.ts`; [#25](https://github.com/NicollasFrazao/logline/issues/25)).
    `toPlain` turns any value into a JSON-safe tree and `toJson` into one line; neither throws. A
    cycle becomes `[Circular]`, a container deeper than `maxDepth` (10) `[Truncated]`, a throwing
@@ -57,14 +58,17 @@ that builds a step updates its line here.
    a `Date` its ISO string, a `Map` an object, a `Set` an array, a `Buffer` `{ type: 'Buffer', length }`.
    An error goes through `serializeError`: name, message, stack, code, its other own properties and
    up to `maxCauseDepth` (5) causes.
-5. **Transports** — *port built, adapters planned for phases 2 and 4* (`src/application/transport.ts`
-   for the `Transport` port, `src/infrastructure/` for the adapters). The same frozen record goes, by
+5. **Transports** — *port and console transport built, other adapters planned for phase 4*
+   (`src/application/transport.ts` for the `Transport` port, `src/infrastructure/console-transport.ts`
+   for the console; [#28](https://github.com/NicollasFrazao/logline/issues/28)). The same frozen record goes, by
    a synchronous `write`, to every transport whose own threshold it passes; each takes its line from
    `toLine()`. A transport that throws is caught and counted, its first failure is reported on the
-   logger's `ErrorReporter`, and the other transports still receive the record. `flush()` and
-   `close()` on the logger wait for every transport, and a rejection is reported the same way. The
-   adapters are console (phase 2), file (phase 4), or a worker-thread transport that moves the write
-   off the event loop.
+   logger's `ErrorReporter` (`createLogger` writes it to `process.stderr`), and the other transports
+   still receive the record. `flush()` and `close()` on the logger wait for every transport, and a
+   rejection is reported the same way. The console transport writes each record's line, or its
+   `pretty` form (time, level, message, then the fields), with a single `write`: to the standard
+   output, or to the standard error for `error` and `fatal`. The other adapters are file (phase 4),
+   or a worker-thread transport that moves the write off the event loop.
 6. **Batching and sink** — *planned, phase 4*. The batching transport (`src/application/`) groups
    lines into bounded batches and hands each to a `BatchSink`; the Firehose sink
    (`src/infrastructure/`, exported by `./firehose`) sends them to Amazon Kinesis Data Firehose.
@@ -79,7 +83,7 @@ step settles the details and updates its row.
 
 | Step | Failure | What happens |
 | --- | --- | --- |
-| Level check | an unknown level name | refused where the logger is configured (`isLevel`), never at call time |
+| Level check | an unknown level name | refused with a `RangeError` where the logger is configured (`createLogger`, through `isLevel`), never at call time; a `LOG_LEVEL` that names no level is ignored and the logger falls back to `info` |
 | Record | a field cannot be read (a getter throws) | the field is replaced by the `[Unserializable]` placeholder; the call does not throw |
 | Redaction | a configured path is absent from the record | nothing to redact; the record goes on unchanged |
 | Redaction | a configured path is empty or has an empty segment | refused with a `RangeError` where the redactor is created, never at call time |

@@ -44,8 +44,11 @@ request, in this order.
 | 1. Foundation 1/4 — done | [#2](https://github.com/NicollasFrazao/logline/issues/2) | Package, TypeScript, build and tests, with the log levels |
 | 1. Foundation 2/4 — done | [#10](https://github.com/NicollasFrazao/logline/issues/10) | Lint, layer rules, unused-code check, commit hooks and the gate |
 | 1. Foundation 3/4 — done | [#11](https://github.com/NicollasFrazao/logline/issues/11) | The context base from the `.context` template, ADRs 0001 and 0002 |
-| 1. Foundation 4/4 — this change | [#12](https://github.com/NicollasFrazao/logline/issues/12) | CI, community files and repository automation |
-| 2. Core logger | sub-issue of #1 | Records, error serialization, safe JSON, redaction, `Logger`, console transport |
+| 1. Foundation 4/4 — done | [#12](https://github.com/NicollasFrazao/logline/issues/12) | CI, community files and repository automation |
+| 2. Core logger 1/4 — done | [#25](https://github.com/NicollasFrazao/logline/issues/25) | Safe JSON and error serialization |
+| 2. Core logger 2/4 — done | [#26](https://github.com/NicollasFrazao/logline/issues/26) | Redaction |
+| 2. Core logger 3/4 — done | [#27](https://github.com/NicollasFrazao/logline/issues/27) | Records, the `Logger` and its transport, clock and context source ports |
+| 2. Core logger 4/4 — done | [#28](https://github.com/NicollasFrazao/logline/issues/28) | Console transport, system clock and `createLogger`, the public API |
 | 3. Request context | sub-issue of #1 | `AsyncLocalStorage` request context and the HTTP middleware |
 | 4. Delivery | sub-issue of #1 | File transport, batching transport and the Firehose sink |
 | 5. Fallback and serverless | [#8](https://github.com/NicollasFrazao/logline/issues/8) | Fallback transports and serverless flushing |
@@ -55,11 +58,15 @@ request, in this order.
 
 ## Current state
 
-The package builds and exports the six log levels (`trace`, `debug`, `info`, `warn`, `error`,
-`fatal`) with their severities, `isLevel` and `isEnabled`, from `src/domain/level.ts`. The gate runs
-lint, typecheck, the layer rules, the unused-code check, the context-surface check, the tests with
-coverage and the build; CI runs the same checks, one job each, plus `audit`, `commitlint` and
-CodeQL. There is no logger, record, redaction or transport yet.
+The core logger (phase 2) is built. `createLogger` gives a `Logger` that writes redacted JSON lines
+at six levels (`trace`, `debug`, `info`, `warn`, `error`, `fatal`), with child bindings, error
+serialization with causes, and safe JSON for any value; by default to the console (`error` and
+`fatal` to the standard error), at the level of `LOG_LEVEL` or `info`, with `service` and
+`environment` from `LOG_SERVICE` and `NODE_ENV`. The package exports `createLogger`, the
+`ConsoleTransport`, the levels and every type their signatures reach. The gate runs lint, typecheck,
+the layer rules, the unused-code check, the context-surface check, the public API docs check, the
+tests with coverage and the build; CI runs the same checks, one job each, plus `audit`, `commitlint`
+and CodeQL. There is no request context, file or batching transport yet.
 
 ## Principles
 

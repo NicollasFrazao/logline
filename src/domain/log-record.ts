@@ -4,6 +4,13 @@ import type { JsonValue } from './safe-json.js';
 
 /**
  * Plain object of JSON-safe values keyed by name, as the fields of a record are.
+ *
+ * @example
+ * ```ts
+ * import type { JsonObject } from '@nicollasfrazao/logline';
+ *
+ * const fields: JsonObject = { status: 200, tags: ['api'], user: { id: 'u-1' } };
+ * ```
  */
 export type JsonObject = Readonly<Record<string, JsonValue>>;
 
@@ -24,6 +31,24 @@ export const RESERVED_KEYS: ReadonlySet<string> = new Set([
  * @remarks
  * The record is frozen all the way down, its `fields`, their nested values and its `error`
  * included: a transport cannot change what the next transport, or a later record, receives.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type LogRecord } from '@nicollasfrazao/logline';
+ *
+ * const logger = createLogger({
+ *   transports: [
+ *     {
+ *       level: 'info',
+ *       write: (record: LogRecord) => {
+ *         console.log(record.level, record.message, record.fields);
+ *       },
+ *     },
+ *   ],
+ * });
+ *
+ * logger.info('served', { status: 200 });
+ * ```
  */
 export interface LogRecord {
   /** When the call was made, as an ISO 8601 string in UTC. */
@@ -50,7 +75,7 @@ export interface LogRecord {
    *
    * @remarks
    * The line holds `time`, `level` (the name), `message`, then every field whose key is not one of
-   * {@link RESERVED_KEYS}, then `error` when present (ADR 0004).
+   * the reserved keys (`time`, `level`, `message`, `error`), then `error` when present (ADR 0004).
    */
   readonly toLine: () => string;
 }

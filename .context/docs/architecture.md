@@ -97,12 +97,20 @@ Each rule is checked by dependency-cruiser (`.dependency-cruiser.cjs`, `npm run 
 - `src/application/logger.ts` — `createLogger` and the `Logger`: the six level methods, `child`,
   `isLevelEnabled`, `flush` and `close`. It redacts the fields, the context and the error before any
   transport sees the record ([ADR 0003](adr/0003-redaction-runs-before-transports-on-a-copy.md)).
-- `src/index.ts` — re-exports the levels. Serialization, redaction and the logger are not part of
-  the public API yet: the next sub-issue of phase 2 wires them with a console transport and exports
-  them.
+- `src/infrastructure/console-transport.ts` — the `ConsoleTransport`: one line per record, written
+  with a single `write`, to the standard output, or to the standard error for `error` and `fatal`;
+  the streams are injectable, and a `pretty` format writes the time, the level, the message, then
+  the fields. A record below its threshold is not formatted.
+- `src/infrastructure/system-clock.ts` — `systemClock`, the `Clock` over `Date`, and
+  `emptyContextSource`, the `ContextSource` that gives no fields until the request context of
+  phase 3 replaces it.
+- `src/index.ts` — the composition root and the public API. `createLogger` reads the environment
+  (`LOG_LEVEL`, `LOG_SERVICE`, `NODE_ENV`), the only place the package does, and wires the
+  application's logger with the console transport, the system clock and the redactor; the first
+  failure of each transport goes to `process.stderr`. It exports `createLogger`, the
+  `ConsoleTransport`, the levels, and every type their signatures reach.
 
-`src/infrastructure`, `src/http` and `src/firehose.ts` do not exist yet; the rules above already
-apply to them.
+`src/http` and `src/firehose.ts` do not exist yet; the rules above already apply to them.
 
 ## Runtime
 
