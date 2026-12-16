@@ -114,15 +114,19 @@ const NO_NODES: readonly PathNode[] = [];
  * The built-in value patterns, combined so that each string is scanned once. A JWT is three
  * base64url parts whose header starts with `eyJ` (`{"`); a card number is 13 to 19 digits, which may
  * be grouped by spaces or dashes, and is redacted only when it passes the Luhn check.
+ *
+ * The pattern is case-sensitive, so the `Bearer` scheme is matched as HTTP writes it and the word
+ * "bearer" in prose is kept. An e-mail address starts only where a run of local-part characters
+ * starts (the lookbehind), so a long run without `@` is scanned once, not once per word boundary.
  */
 const BUILT_IN_VALUE_PATTERN = new RegExp(
   [
     String.raw`(?<jwt>\beyJ[\w-]+\.[\w-]+\.[\w-]*)`,
     String.raw`(?<bearerPrefix>\bBearer\s+)(?<bearer>[\w.~+/-]+=*)`,
-    String.raw`(?<email>\b[\w.%+-]+@[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}\b)`,
+    String.raw`(?<email>(?<![\w.%+-])[\w.%+-]+@[a-zA-Z\d-]+(?:\.[a-zA-Z\d-]+)*\.[a-zA-Z]{2,}\b)`,
     String.raw`(?<card>\b\d(?:[ -]?\d){12,18}\b)`,
   ].join('|'),
-  'gi',
+  'g',
 );
 
 /** Cheap test run before `new URL`: a scheme followed by `//`, and nothing that splits words. */

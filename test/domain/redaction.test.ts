@@ -330,6 +330,45 @@ describe('createRedactor by value pattern', () => {
     expect(result).toEqual([`write to ${REDACTED} today`]);
   });
 
+  it('keeps the word bearer in prose', () => {
+    const redactor = createRedactor();
+
+    const result = redactor.redact('the bearer of bad news');
+
+    expect(result).toBe('the bearer of bad news');
+  });
+
+  it('redacts an e-mail address with an upper-case domain', () => {
+    const redactor = createRedactor();
+
+    const result = redactor.redact('mail ANA@EXAMPLE.COM now');
+
+    expect(result).toBe(`mail ${REDACTED} now`);
+  });
+
+  it.each([
+    [
+      'dotted',
+      'a.',
+    ],
+    [
+      'dashed',
+      'a-',
+    ],
+  ])('scans a long %s string without an e-mail address in linear time', (
+    _label,
+    unit,
+  ) => {
+    const redactor = createRedactor();
+    const input = unit.repeat(50_000);
+    const startedAt = performance.now();
+
+    const result = redactor.redact(input);
+
+    expect(result).toBe(input);
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
   it('redacts a card number that passes the Luhn check', () => {
     const redactor = createRedactor();
 
