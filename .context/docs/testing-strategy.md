@@ -30,7 +30,7 @@ Vitest runs two projects, declared in `vitest.config.ts`.
 - **A table for the same behaviour over many inputs**: `it.each` with a typed table, as in
   `test/domain/level.test.ts`.
 - **Fakes over mocks.** An in-memory transport or sink is a class in the test support folder, reused
-  by every test of that port. A mock is for an interaction the test is about (a flush called, a write
+  by every test of that port (`test/support/memory-transport.ts`, `test/support/fixed-clock.ts`). A mock is for an interaction the test is about (a flush called, a write
   not made), not for supplying data.
 - Time is injected (a clock port), never read from the system in the domain or the application;
   tests move a fixed clock, never sleep.
@@ -57,6 +57,7 @@ threshold or excluding files.
 | Records (phase 2) | every record carries the level, time, message, bindings and fields of its call |
 | Redaction (phase 2) | a configured path never reaches a transport, at any depth, including in error fields |
 | Logger (phase 2) | a disabled level builds no record; child bindings appear on every record of the child |
+| A new transport | it passes `describeTransportContract` (`test/support/transport-contract.ts`) |
 | Request context (phase 3) | the context follows the request across `await`, timers and streams, and never leaks between requests |
 | Batching and Firehose (phase 4) | batches respect the size limits; the overflow policy holds when the buffer is full; a failed batch is retried or reported, never lost silently |
 | Local ESLint rules | each rule flags what it must and accepts what it must |
@@ -64,13 +65,22 @@ threshold or excluding files.
 
 ## Today
 
-180 tests in 10 files, coverage 100% on the four metrics:
+381 tests in 14 files; coverage 100% of statements, functions and lines, 96.9% of branches:
 
 - `test/domain/level.test.ts` — the levels (`unit`);
 - `test/domain/safe-json.test.ts` — `toPlain` and `toJson`: cycles, depth, `toJSON`, throwing
   getters, Buffers, nested errors, `__proto__` keys, and `JSON.parse` on every hostile input (`unit`);
 - `test/domain/serialize-error.test.ts` — `serializeError`: the fields, the cause chain and its limit,
   cause cycles, non-errors and errors from another realm (`unit`);
+- `test/domain/redaction.test.ts` — `createRedactor`: keys, paths, value patterns, URLs and the
+  censor modes (`unit`);
+- `test/domain/log-record.test.ts` — the record: the line order, the reserved keys, the bindings
+  fragment and its fallback, the line computed once (`unit`);
+- `test/application/logger.test.ts` — the `Logger`: a disabled level that builds nothing, children,
+  precedence of call fields, bindings and context, `error(err, msg, fields)`, failing transports,
+  per-transport thresholds, `flush` and `close`, and no default secret reaching a transport (`unit`);
+- `test/application/transport.test.ts` — the `Transport` contract (`test/support/transport-contract.ts`)
+  run against the in-memory transport (`unit`);
 - `eslint-rules/*.test.mjs` — the five local rules (`tooling`);
 - `scripts/context-surfaces.test.mjs` — the context-surface check and export (`tooling`);
 - `scripts/check-doc-examples.test.mjs` — the `@example` check of `npm run check:docs`, over

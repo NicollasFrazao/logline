@@ -10,10 +10,11 @@ scaffoldVersion: "2.0.0"
 
 # Data flow
 
-How a log call becomes output: **record → redaction → transports**. Most of it is **planned**: today
-only the level check (`src/domain/level.ts`), the redactor of step 3 (`src/domain/redaction.ts`) and
-the safe JSON and error serialization of step 4 (`src/domain/safe-json.ts`,
-`src/domain/serialize-error.ts`) exist. Each step below says whether it is built, and
+How a log call becomes output: **record → redaction → transports**. Steps 1 to 5 are built: the
+level check (`src/domain/level.ts`), the record (`src/domain/log-record.ts`), redaction
+(`src/domain/redaction.ts`), serialization (`src/domain/safe-json.ts`,
+`src/domain/serialize-error.ts`) and the `Logger` that ties them to its transports
+(`src/application/logger.ts`); no transport adapter exists yet. Each step below says whether it is built, and
 the phase of [#1](https://github.com/NicollasFrazao/logline/issues/1) that builds it. The pull request
 that builds a step updates its line here.
 
@@ -22,13 +23,23 @@ that builds a step updates its line here.
 1. **Level check** — *built* (`src/domain/level.ts`). The logger compares the call's level with its
    threshold through `isEnabled`. A disabled level stops here, before any record is built: this is
    what makes it cost nothing.
-2. **Record** — *planned, phase 2* (`src/domain/`). The level, the time, the message, the logger's
-   bindings, the request context (phase 3, from `src/infrastructure/`) and the call's fields become
-   one record. Errors are serialized with their causes.
-3. **Redaction** — *built, not yet wired to a logger* (`src/domain/redaction.ts`;
-   [#26](https://github.com/NicollasFrazao/logline/issues/26)). A redactor, compiled once by
-   `createRedactor`, walks the plain tree that `toPlain` makes of the record, so it runs after
-   `toPlain` and before the tree becomes a line. It censors the value of every key that matches a key
+2. **Record** — *built* (`src/domain/log-record.ts`, `src/application/logger.ts`;
+   [#27](https://github.com/NicollasFrazao/logline/issues/27)). Only for a level that passes, the
+   logger reads the time from its `Clock` and the ambient fields from its `ContextSource` (the
+   request context of phase 3), and builds one frozen `LogRecord`: the time (ISO 8601), the level,
+   the message, the fields and the error. The fields merge the logger's bindings, the context and the
+   call's fields; a call field wins over a binding, a binding over the context. An error goes through
+   `serializeError` with its causes; `error(err)` without a message takes the error's message. The
+   line (`toLine()`, [ADR 0004](adr/0004-record-line-format.md)) is computed once, on demand, and
+   reuses the bindings' fragment unless a call field has the key of a binding.
+3. **Redaction** — *built* (`src/domain/redaction.ts`;
+   [#26](https://github.com/NicollasFrazao/logline/issues/26), wired by
+   [#27](https://github.com/NicollasFrazao/logline/issues/27);
+   [ADR 0003](adr/0003-redaction-runs-before-transports-on-a-copy.md)). The logger's redactor,
+   compiled once by `createRedactor` (the default rules unless one is injected), walks the plain tree
+   that `toPlain` makes of each source, so it runs after `toPlain` and before the record is built: the
+   bindings once, when `child` is called; the context and the call's fields once per record; the
+   serialized error once per record, under the key `error`. The message is not redacted. It censors the value of every key that matches a key
    rule at any depth (case-insensitive; by default `password`, `passwd`, `secret`, `token`,
    `accesstoken`, `refreshtoken`, `apikey`, `authorization`, `cookie`, `set-cookie`, `creditcard`,
    `cvv`, compared without `-` and `_` and matched when contained), of every configured dotted path
@@ -46,9 +57,14 @@ that builds a step updates its line here.
    a `Date` its ISO string, a `Map` an object, a `Set` an array, a `Buffer` `{ type: 'Buffer', length }`.
    An error goes through `serializeError`: name, message, stack, code, its other own properties and
    up to `maxCauseDepth` (5) causes.
-5. **Transports** — *planned, phases 2 and 4* (`src/application/` for the `Transport` port,
-   `src/infrastructure/` for the adapters). The line goes to every transport of the logger: console
-   (phase 2), file (phase 4), or a worker-thread transport that moves the write off the event loop.
+5. **Transports** — *port built, adapters planned for phases 2 and 4* (`src/application/transport.ts`
+   for the `Transport` port, `src/infrastructure/` for the adapters). The same frozen record goes, by
+   a synchronous `write`, to every transport whose own threshold it passes; each takes its line from
+   `toLine()`. A transport that throws is caught and counted, its first failure is reported on the
+   logger's `ErrorReporter`, and the other transports still receive the record. `flush()` and
+   `close()` on the logger wait for every transport, and a rejection is reported the same way. The
+   adapters are console (phase 2), file (phase 4), or a worker-thread transport that moves the write
+   off the event loop.
 6. **Batching and sink** — *planned, phase 4*. The batching transport (`src/application/`) groups
    lines into bounded batches and hands each to a `BatchSink`; the Firehose sink
    (`src/infrastructure/`, exported by `./firehose`) sends them to Amazon Kinesis Data Firehose.
@@ -58,8 +74,8 @@ that builds a step updates its line here.
 
 ## Failure points
 
-What each step is expected to do when it fails. Only the level check, redaction and serialization are built;
-the phase that builds a step settles the details and updates its row.
+What each step is expected to do when it fails. Steps 1 to 5 are built; the phase that builds a later
+step settles the details and updates its row.
 
 | Step | Failure | What happens |
 | --- | --- | --- |
@@ -73,7 +89,8 @@ the phase that builds a step settles the details and updates its row.
 | Serialization | a `bigint`, a non-finite number, a function or symbol, a `Buffer` | a string, `null`, left out, or `{ type: 'Buffer', length }`: the line always parses |
 | Serialization | an error whose `cause` chain is longer than `maxCauseDepth`, or loops | the chain ends with `[Truncated]` or `[Circular]` |
 | Serialization | a thrown value that is not an error | `{ name: 'NonError', message: String(value) }` |
-| Transport | the stream or file write fails | the error is reported once and contained; the caller is never interrupted |
+| Transport | `write` throws, or `flush` or `close` rejects | caught and counted (`Logger.failureCount`); the first failure of each transport goes to the `ErrorReporter`; the other transports still receive the record, and the caller is never interrupted |
+| Transport | the error reporter itself throws | contained; the caller is never interrupted |
 | Batching | the buffer is full | the explicit overflow policy decides which records are dropped, or whether the caller waits |
 | Sink | Firehose rejects a batch, or part of it | the failed records are retried within a limit, then handed to the fallback (phase 5) or reported |
 | Flush | the process exits with records still buffered | a flush on exit, or the serverless flush of phase 5, delivers what it can before the deadline |
