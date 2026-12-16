@@ -1,5 +1,5 @@
 /**
- * Placeholders written in place of a value that cannot be serialized as it is.
+ * Placeholders written in place of a value that cannot be serialized as it is, or must not be.
  *
  * @remarks
  * A placeholder keeps the record one valid JSON line: the value it replaces is lost, and the
@@ -14,4 +14,7 @@ export const PLACEHOLDER = {
 
   /** A value whose reading or conversion threw: a getter, a `toJSON()` or a `String()`. */
   unserializable: '[Unserializable]',
+
+  /** A value removed by redaction: a secret, a personal datum, a credential. */
+  redacted: '[REDACTED]',
 } as const;

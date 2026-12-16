@@ -56,7 +56,7 @@ Playbooks tailored to this repository, for agents that support them:
 
 ## Repository map
 
-- `src/domain/` — levels today; the record, error serialization, safe JSON and redaction to come.
+- `src/domain/` — levels, error serialization, safe JSON and redaction today; the record to come.
   Imports nothing outside itself: no npm package, no Node built-in
 - `src/application/` — (planned) the `Logger`, the `Transport` port, batching over a `BatchSink`
   port; imports only `domain`

@@ -11,8 +11,9 @@ scaffoldVersion: "2.0.0"
 # Data flow
 
 How a log call becomes output: **record → redaction → transports**. Most of it is **planned**: today
-only the level check (`src/domain/level.ts`) and the safe JSON and error serialization of step 4
-(`src/domain/safe-json.ts`, `src/domain/serialize-error.ts`) exist. Each step below says whether it is built, and
+only the level check (`src/domain/level.ts`), the redactor of step 3 (`src/domain/redaction.ts`) and
+the safe JSON and error serialization of step 4 (`src/domain/safe-json.ts`,
+`src/domain/serialize-error.ts`) exist. Each step below says whether it is built, and
 the phase of [#1](https://github.com/NicollasFrazao/logline/issues/1) that builds it. The pull request
 that builds a step updates its line here.
 
@@ -24,8 +25,19 @@ that builds a step updates its line here.
 2. **Record** — *planned, phase 2* (`src/domain/`). The level, the time, the message, the logger's
    bindings, the request context (phase 3, from `src/infrastructure/`) and the call's fields become
    one record. Errors are serialized with their causes.
-3. **Redaction** — *planned, phase 2* (`src/domain/`). The compiled redaction rules replace or remove
-   the configured paths in the record. Nothing past this step sees an unredacted value.
+3. **Redaction** — *built, not yet wired to a logger* (`src/domain/redaction.ts`;
+   [#26](https://github.com/NicollasFrazao/logline/issues/26)). A redactor, compiled once by
+   `createRedactor`, walks the plain tree that `toPlain` makes of the record, so it runs after
+   `toPlain` and before the tree becomes a line. It censors the value of every key that matches a key
+   rule at any depth (case-insensitive; by default `password`, `passwd`, `secret`, `token`,
+   `accesstoken`, `refreshtoken`, `apikey`, `authorization`, `cookie`, `set-cookie`, `creditcard`,
+   `cvv`, compared without `-` and `_` and matched when contained), of every configured dotted path
+   (`*` for one segment), and, in any string, e-mail addresses, bearer tokens, JWTs and card numbers
+   that pass the Luhn check. A `URL` reaches it as the string `toPlain` writes for it: an absolute URL
+   loses its user and password, and its query and fragment parameters whose names match the key rules
+   are censored. The censor mode is `full` (`[REDACTED]`) or `partial` (the last four characters
+   kept). It never mutates its input and returns untouched branches by reference. Nothing past this
+   step sees an unredacted value.
 4. **Serialization** — *built, not yet wired to a logger* (`src/domain/safe-json.ts`,
    `src/domain/serialize-error.ts`; [#25](https://github.com/NicollasFrazao/logline/issues/25)).
    `toPlain` turns any value into a JSON-safe tree and `toJson` into one line; neither throws. A
@@ -46,7 +58,7 @@ that builds a step updates its line here.
 
 ## Failure points
 
-What each step is expected to do when it fails. Only the level check and serialization are built;
+What each step is expected to do when it fails. Only the level check, redaction and serialization are built;
 the phase that builds a step settles the details and updates its row.
 
 | Step | Failure | What happens |
@@ -54,6 +66,8 @@ the phase that builds a step settles the details and updates its row.
 | Level check | an unknown level name | refused where the logger is configured (`isLevel`), never at call time |
 | Record | a field cannot be read (a getter throws) | the field is replaced by the `[Unserializable]` placeholder; the call does not throw |
 | Redaction | a configured path is absent from the record | nothing to redact; the record goes on unchanged |
+| Redaction | a configured path is empty or has an empty segment | refused with a `RangeError` where the redactor is created, never at call time |
+| Redaction | a string looks like a URL but does not parse | kept as a string; the value patterns still apply to it |
 | Serialization | a cycle, a container nested deeper than `maxDepth` | `[Circular]` or `[Truncated]` in place of that container; the record is still one valid line |
 | Serialization | a getter, a `toJSON()` or a `String()` that throws, a proxy that cannot be inspected | `[Unserializable]` in place of that value; its siblings are kept |
 | Serialization | a `bigint`, a non-finite number, a function or symbol, a `Buffer` | a string, `null`, left out, or `{ type: 'Buffer', length }`: the line always parses |
