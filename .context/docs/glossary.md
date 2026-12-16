@@ -21,6 +21,8 @@ adds its row here in the same pull request.
 | **severity** | The number behind a level (`LEVEL_SEVERITY`); a higher number is more severe. Compare severities, never level names. |
 | **threshold** | The least severe level a logger or transport accepts; a record passes when its severity is at least the threshold's (`isEnabled`). Avoid "min level" and "filter level". |
 | **record** | One log entry: the level, the time, the message, the bindings and the fields of the call, written as one JSON object per line. Avoid "event", "entry" and "line" for the object itself; a line is the record once serialized. |
+| **serialized error** | The plain object that stands for an error in a record (`SerializedError`, built by `serializeError`): name, message, stack, code, the other own enumerable properties and the chain of causes. A thrown value that is not an error becomes `{ name: 'NonError', message }`. |
+| **placeholder** | A fixed string written in place of a value that cannot be serialized as it is (`PLACEHOLDER`): `[Circular]`, `[Truncated]` or `[Unserializable]`. The module is `src/domain/markers.ts`. |
 | **binding** | A key and value attached to a logger and copied onto every record it writes; a child logger adds its own bindings to its parent's. Avoid "context" for these: context is the request context. |
 | **request context** | The values that follow one request through async code (`AsyncLocalStorage`) and are added to every record written while serving it. |
 | **redaction** | Replacing or removing the values at configured paths of a record (a password, a token, an authorization header) before any transport sees it. A redaction rule is compiled once. Avoid "masking" and "scrubbing". |

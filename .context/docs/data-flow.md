@@ -11,7 +11,8 @@ scaffoldVersion: "2.0.0"
 # Data flow
 
 How a log call becomes output: **record → redaction → transports**. Most of it is **planned**: today
-only the level check exists (`src/domain/level.ts`). Each step below says whether it is built, and
+only the level check (`src/domain/level.ts`) and the safe JSON and error serialization of step 4
+(`src/domain/safe-json.ts`, `src/domain/serialize-error.ts`) exist. Each step below says whether it is built, and
 the phase of [#1](https://github.com/NicollasFrazao/logline/issues/1) that builds it. The pull request
 that builds a step updates its line here.
 
@@ -25,8 +26,14 @@ that builds a step updates its line here.
    one record. Errors are serialized with their causes.
 3. **Redaction** — *planned, phase 2* (`src/domain/`). The compiled redaction rules replace or remove
    the configured paths in the record. Nothing past this step sees an unredacted value.
-4. **Serialization** — *planned, phase 2* (`src/domain/`). Safe JSON turns the record into one line,
-   tolerating cycles, `BigInt` and values that throw.
+4. **Serialization** — *built, not yet wired to a logger* (`src/domain/safe-json.ts`,
+   `src/domain/serialize-error.ts`; [#25](https://github.com/NicollasFrazao/logline/issues/25)).
+   `toPlain` turns any value into a JSON-safe tree and `toJson` into one line; neither throws. A
+   cycle becomes `[Circular]`, a container deeper than `maxDepth` (10) `[Truncated]`, a throwing
+   getter or `toJSON()` `[Unserializable]`; a `bigint` becomes a string, a non-finite number `null`,
+   a `Date` its ISO string, a `Map` an object, a `Set` an array, a `Buffer` `{ type: 'Buffer', length }`.
+   An error goes through `serializeError`: name, message, stack, code, its other own properties and
+   up to `maxCauseDepth` (5) causes.
 5. **Transports** — *planned, phases 2 and 4* (`src/application/` for the `Transport` port,
    `src/infrastructure/` for the adapters). The line goes to every transport of the logger: console
    (phase 2), file (phase 4), or a worker-thread transport that moves the write off the event loop.
@@ -39,15 +46,19 @@ that builds a step updates its line here.
 
 ## Failure points
 
-What each step is expected to do when it fails. None of it is built yet beyond `isLevel`; the phase
-that builds a step settles the details and updates its row.
+What each step is expected to do when it fails. Only the level check and serialization are built;
+the phase that builds a step settles the details and updates its row.
 
 | Step | Failure | What happens |
 | --- | --- | --- |
 | Level check | an unknown level name | refused where the logger is configured (`isLevel`), never at call time |
-| Record | a field cannot be read (a getter throws) | the field is replaced by a marker; the call does not throw |
+| Record | a field cannot be read (a getter throws) | the field is replaced by the `[Unserializable]` placeholder; the call does not throw |
 | Redaction | a configured path is absent from the record | nothing to redact; the record goes on unchanged |
-| Serialization | a cycle, a `BigInt`, a huge value | safe JSON writes a placeholder for that value; the record is still one valid line |
+| Serialization | a cycle, a container nested deeper than `maxDepth` | `[Circular]` or `[Truncated]` in place of that container; the record is still one valid line |
+| Serialization | a getter, a `toJSON()` or a `String()` that throws, a proxy that cannot be inspected | `[Unserializable]` in place of that value; its siblings are kept |
+| Serialization | a `bigint`, a non-finite number, a function or symbol, a `Buffer` | a string, `null`, left out, or `{ type: 'Buffer', length }`: the line always parses |
+| Serialization | an error whose `cause` chain is longer than `maxCauseDepth`, or loops | the chain ends with `[Truncated]` or `[Circular]` |
+| Serialization | a thrown value that is not an error | `{ name: 'NonError', message: String(value) }` |
 | Transport | the stream or file write fails | the error is reported once and contained; the caller is never interrupted |
 | Batching | the buffer is full | the explicit overflow policy decides which records are dropped, or whether the caller waits |
 | Sink | Firehose rejects a batch, or part of it | the failed records are retried within a limit, then handed to the fallback (phase 5) or reported |

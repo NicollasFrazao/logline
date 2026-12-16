@@ -53,7 +53,8 @@ threshold or excluding files.
 | Area | Must prove |
 | --- | --- |
 | Levels (`src/domain/level.ts`) | every severity, the order, which values are levels, and which records pass a threshold |
-| Records and serialization (phase 2) | any value logs without throwing: cycles, `BigInt`, errors with causes, getters that throw |
+| Serialization (`src/domain/safe-json.ts`, `src/domain/serialize-error.ts`) | any value serializes without throwing and `JSON.parse` reads the result back: cycles, depth, `BigInt`, `toJSON` and getters that throw, errors with causes |
+| Records (phase 2) | every record carries the level, time, message, bindings and fields of its call |
 | Redaction (phase 2) | a configured path never reaches a transport, at any depth, including in error fields |
 | Logger (phase 2) | a disabled level builds no record; child bindings appear on every record of the child |
 | Request context (phase 3) | the context follows the request across `await`, timers and streams, and never leaks between requests |
@@ -63,9 +64,13 @@ threshold or excluding files.
 
 ## Today
 
-87 tests in 6 files, coverage 100% on the four metrics:
+180 tests in 10 files, coverage 100% on the four metrics:
 
 - `test/domain/level.test.ts` — the levels (`unit`);
+- `test/domain/safe-json.test.ts` — `toPlain` and `toJson`: cycles, depth, `toJSON`, throwing
+  getters, Buffers, nested errors, `__proto__` keys, and `JSON.parse` on every hostile input (`unit`);
+- `test/domain/serialize-error.test.ts` — `serializeError`: the fields, the cause chain and its limit,
+  cause cycles, non-errors and errors from another realm (`unit`);
 - `eslint-rules/*.test.mjs` — the five local rules (`tooling`);
 - `scripts/context-surfaces.test.mjs` — the context-surface check and export (`tooling`);
 - `scripts/check-doc-examples.test.mjs` — the `@example` check of `npm run check:docs`, over
