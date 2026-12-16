@@ -338,6 +338,26 @@ describe('createRedactor by value pattern', () => {
     expect(result).toBe('the bearer of bad news');
   });
 
+  it.each([
+    [
+      'holds a digit',
+      'abc123opaque',
+    ],
+    [
+      'is long',
+      'abcdefghijklmnopqrstuv',
+    ],
+  ])('redacts a token after a lower-case bearer scheme when it %s', (
+    _label,
+    token,
+  ) => {
+    const redactor = createRedactor();
+
+    const result = redactor.redact(`retrying with bearer ${token} now`);
+
+    expect(result).toBe(`retrying with bearer ${REDACTED} now`);
+  });
+
   it('redacts an e-mail address with an upper-case domain', () => {
     const redactor = createRedactor();
 
@@ -355,7 +375,11 @@ describe('createRedactor by value pattern', () => {
       'dashed',
       'a-',
     ],
-  ])('scans a long %s string without an e-mail address in linear time', (
+    [
+      'JWT-shaped',
+      'eyJ-',
+    ],
+  ])('scans a long %s string without a value pattern in linear time', (
     _label,
     unit,
   ) => {
