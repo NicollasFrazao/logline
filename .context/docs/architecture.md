@@ -86,11 +86,23 @@ Each rule is checked by dependency-cruiser (`.dependency-cruiser.cjs`, `npm run 
   an import) to strip the credentials and sensitive parameters of URLs.
 - `src/domain/own-property.ts` — guarded reads and `__proto__`-safe writes shared by the modules
   above.
-- `src/index.ts` — re-exports the levels. Serialization and redaction are not part of the public API
-  yet: the logger of phase 2 uses them.
+- `src/domain/log-record.ts` — the `LogRecord`: time, level, message, merged fields and serialized
+  error, frozen, with a line computed once by `toLine()`; the reserved keys and the bindings
+  serialized once into a fragment of the line ([ADR 0004](adr/0004-record-line-format.md)).
+- `src/application/transport.ts` — the `Transport` port (a threshold, a synchronous `write` that must
+  not throw, optional `flush` and `close`) and the `ErrorReporter` a logger tells of a failing
+  transport.
+- `src/application/clock.ts`, `src/application/context-source.ts` — the `Clock` and `ContextSource`
+  ports, both injected.
+- `src/application/logger.ts` — `createLogger` and the `Logger`: the six level methods, `child`,
+  `isLevelEnabled`, `flush` and `close`. It redacts the fields, the context and the error before any
+  transport sees the record ([ADR 0003](adr/0003-redaction-runs-before-transports-on-a-copy.md)).
+- `src/index.ts` — re-exports the levels. Serialization, redaction and the logger are not part of
+  the public API yet: the next sub-issue of phase 2 wires them with a console transport and exports
+  them.
 
-`src/application`, `src/infrastructure`, `src/http` and `src/firehose.ts` do not exist yet; the
-rules above already apply to them.
+`src/infrastructure`, `src/http` and `src/firehose.ts` do not exist yet; the rules above already
+apply to them.
 
 ## Runtime
 
