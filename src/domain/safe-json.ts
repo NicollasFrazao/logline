@@ -11,6 +11,13 @@ const READ_FAILED = Symbol('read failed');
 
 /**
  * Value that `JSON.stringify` writes as it is: no cycle, no `bigint`, no function, no `undefined`.
+ *
+ * @example
+ * ```ts
+ * import type { JsonValue } from '@nicollasfrazao/logline';
+ *
+ * const value: JsonValue = { ok: true, count: 3, tags: ['a', 'b'], missing: null };
+ * ```
  */
 export type JsonValue =
   | null

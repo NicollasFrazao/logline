@@ -36,6 +36,17 @@ export interface SerializeErrorOptions {
  * @remarks
  * The other properties and a cause that is not an error are kept as they were, so that the safe
  * JSON walk turns them into JSON-safe values with its own rules.
+ *
+ * @example
+ * ```ts
+ * import type { SerializedError } from '@nicollasfrazao/logline';
+ *
+ * const error: SerializedError = {
+ *   name: 'TypeError',
+ *   message: 'amount must be a number',
+ *   code: 'E_AMOUNT',
+ * };
+ * ```
  */
 export interface SerializedError {
   /** The error's class name, `Error` when it has none, or `NonError` for a value that is not an error. */

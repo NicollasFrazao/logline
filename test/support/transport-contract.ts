@@ -48,14 +48,14 @@ export function describeTransportContract(
       const transport = create();
       transport.write(record);
 
-      await expect(transport.flush?.()).resolves.toBeUndefined();
+      await expect(Promise.resolve(transport.flush?.())).resolves.toBeUndefined();
     });
 
     it('resolves its close, when it has one', async () => {
       const transport = create();
       transport.write(record);
 
-      await expect(transport.close?.()).resolves.toBeUndefined();
+      await expect(Promise.resolve(transport.close?.())).resolves.toBeUndefined();
     });
   });
 }

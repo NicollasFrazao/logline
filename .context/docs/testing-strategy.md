@@ -58,6 +58,7 @@ threshold or excluding files.
 | Redaction (phase 2) | a configured path never reaches a transport, at any depth, including in error fields |
 | Logger (phase 2) | a disabled level builds no record; child bindings appear on every record of the child |
 | A new transport | it passes `describeTransportContract` (`test/support/transport-contract.ts`) |
+| `createLogger` (`src/index.ts`) | each option and its environment default, read through `vi.stubEnv`; no default secret reaches a transport's output |
 | Request context (phase 3) | the context follows the request across `await`, timers and streams, and never leaks between requests |
 | Batching and Firehose (phase 4) | batches respect the size limits; the overflow policy holds when the buffer is full; a failed batch is retried or reported, never lost silently |
 | Local ESLint rules | each rule flags what it must and accepts what it must |
@@ -65,7 +66,7 @@ threshold or excluding files.
 
 ## Today
 
-381 tests in 14 files; coverage 100% of statements, functions and lines, 96.9% of branches:
+423 tests in 16 files; coverage 100% of statements, functions and lines, 97.44% of branches:
 
 - `test/domain/level.test.ts` — the levels (`unit`);
 - `test/domain/safe-json.test.ts` — `toPlain` and `toJson`: cycles, depth, `toJSON`, throwing
@@ -81,6 +82,14 @@ threshold or excluding files.
   per-transport thresholds, `flush` and `close`, and no default secret reaching a transport (`unit`);
 - `test/application/transport.test.ts` — the `Transport` contract (`test/support/transport-contract.ts`)
   run against the in-memory transport (`unit`);
+- `test/infrastructure/console-transport.test.ts` — the `ConsoleTransport`, over in-memory writable
+  streams (`test/support/memory-stream.ts`): the `Transport` contract, one line and a single `write`
+  per record, the stream chosen by level, the default streams, the threshold that formats nothing,
+  and the `pretty` format (`unit`);
+- `test/index.test.ts` — `createLogger`: the defaults, `LOG_LEVEL`, `LOG_SERVICE` and `NODE_ENV`
+  through a stubbed environment (`vi.stubEnv`), an invalid `LOG_LEVEL` falling back to `info`, the
+  bindings, `redact` and `redact: false`, the failure report on `process.stderr`, and no default
+  secret reaching the console stream end to end (`unit`);
 - `eslint-rules/*.test.mjs` — the five local rules (`tooling`);
 - `scripts/context-surfaces.test.mjs` — the context-surface check and export (`tooling`);
 - `scripts/check-doc-examples.test.mjs` — the `@example` check of `npm run check:docs`, over

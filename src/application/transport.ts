@@ -8,6 +8,22 @@ import type { LogRecord } from '../domain/log-record.js';
  * @remarks
  * A record reaches a transport already redacted. The same frozen record goes to every transport of
  * the logger, so its line is serialized once.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type LogRecord, type Transport } from '@nicollasfrazao/logline';
+ *
+ * const lines: string[] = [];
+ *
+ * const memory: Transport = {
+ *   level: 'warn',
+ *   write: (record: LogRecord) => {
+ *     lines.push(record.toLine());
+ *   },
+ * };
+ *
+ * createLogger({ transports: [memory] }).warn('disk almost full');
+ * ```
  */
 export interface Transport {
   /**

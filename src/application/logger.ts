@@ -16,8 +16,17 @@ import type { ErrorReporter, Transport, TransportFailure } from './transport.js'
 /**
  * Values a caller attaches to a record or a logger, keyed by name; anything is accepted and made
  * JSON-safe.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type LogFields } from '@nicollasfrazao/logline';
+ *
+ * const fields: LogFields = { orderId: 'o-42', amountCents: 1999 };
+ *
+ * createLogger().info('order paid', fields);
+ * ```
  */
-type LogFields = Readonly<Record<string, unknown>>;
+export type LogFields = Readonly<Record<string, unknown>>;
 
 /**
  * What a logger is built from: its threshold, its transports and the ports it reads.
@@ -48,6 +57,17 @@ export interface LoggerOptions {
  * @remarks
  * A call below the threshold returns before building anything: no record, no clock reading, no
  * context lookup. A logger never throws because of a transport.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type Logger } from '@nicollasfrazao/logline';
+ *
+ * const logger: Logger = createLogger();
+ * const requestLogger = logger.child({ requestId: 'r-1' });
+ *
+ * requestLogger.warn('slow query', { durationMs: 1200 });
+ * await logger.flush();
+ * ```
  */
 export interface Logger {
   /** Writes a record at `trace`, with optional fields. */
@@ -104,8 +124,18 @@ export interface Logger {
 /**
  * Call forms of `error` and `fatal`: a message with fields, or an error with an optional message
  * and fields.
+ *
+ * @example
+ * ```ts
+ * import { createLogger, type ErrorCall } from '@nicollasfrazao/logline';
+ *
+ * const logError: ErrorCall = createLogger().error;
+ *
+ * logError('cache unavailable', { cache: 'redis' });
+ * logError(new Error('timeout'), 'payment failed', { orderId: 'o-42' });
+ * ```
  */
-interface ErrorCall {
+export interface ErrorCall {
   (message: string, fields?: LogFields): void;
   (error: unknown, message?: string, fields?: LogFields): void;
 }
