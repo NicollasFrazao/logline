@@ -74,7 +74,14 @@ Each rule is checked by dependency-cruiser (`.dependency-cruiser.cjs`, `npm run 
 ## What exists today
 
 - `src/domain/level.ts` — the six levels, their severities, `isLevel` and `isEnabled`.
-- `src/index.ts` — re-exports the levels.
+- `src/domain/markers.ts` — the placeholders `[Circular]`, `[Truncated]` and `[Unserializable]`.
+- `src/domain/serialize-error.ts` — `serializeError`, which turns any thrown value into a serialized
+  error with its chain of causes, and recognises errors from another realm.
+- `src/domain/safe-json.ts` — `toPlain` and `toJson`, which turn any value into a JSON-safe tree or
+  line without throwing.
+- `src/domain/own-property.ts` — guarded reads and `__proto__`-safe writes shared by the two above.
+- `src/index.ts` — re-exports the levels. Serialization is not part of the public API yet: the
+  logger of phase 2 uses it.
 
 `src/application`, `src/infrastructure`, `src/http` and `src/firehose.ts` do not exist yet; the
 rules above already apply to them.
